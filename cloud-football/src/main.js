@@ -2,7 +2,7 @@ import {Match,FIELD as f} from './game.js';
 import {makeArena} from './arena.js';
 const $=id=>document.getElementById(id),host=$('view'),status=$('status'),notice=$('notice'),match=new Match();
 const params=new URLSearchParams(location.search),forceWebGL=params.get('renderer')==='webgl';
-let quality='auto',graphics,qualityIndex=0,ready=false,noticeTimeout,point=null,kickPending=false,lastPadKick=false;
+let quality='auto',graphics,qualityIndex=0,ready=false,recovering=false,noticeTimeout,point=null,kickPending=false,lastPadKick=false;
 let touch={x:0,y:0},keys=new Set();
 const joy=$('joystick'),knob=$('knob');
 function setJoy(e){const r=joy.getBoundingClientRect(),max=r.width*.31;let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.max(max,Math.hypot(x,y));touch={x:x/d,y:y/d};knob.style.transform='translate('+touch.x*max+'px,'+touch.y*max+'px)';}
@@ -39,7 +39,7 @@ function make2D(){
 }
 async function initialize(){
   try{graphics=params.get('renderer')==='2d'?make2D():await makeArena(host,{forceWebGL,quality});}
-  catch(e){console.warn('Grafikstart nicht möglich',e);try{graphics=await makeArena(host,{forceWebGL:true,quality});}catch{graphics=make2D();}}
+  catch(e){console.warn('Grafikstart nicht möglich',e);if(!forceWebGL&&navigator.gpu){try{graphics=await makeArena(host,{forceWebGL:true,quality});}catch{graphics=make2D();}}else graphics=make2D();}
   status.textContent=graphics.mode;ready=true;match.reset();
 }
 $('quality').onclick=()=>{quality=['auto','eco','high'][++qualityIndex%3];$('quality').textContent=quality==='auto'?'AUTO':quality==='eco'?'SPAREN':'HOCH';graphics?.setQuality(quality);};
@@ -50,6 +50,15 @@ function loop(ms){
   if(!ready||document.hidden){acc=0;return;}
   acc+=dt;while(acc>=1/120){match.step(1/120,readInput());acc-=1/120;}
   hud();
-  try{graphics.draw(match,ms/1000,dt);}catch(e){console.warn('Grafikfehler',e);graphics.dispose();graphics=make2D();status.textContent=graphics.mode;}
+  try{graphics.draw(match,ms/1000,dt);}catch(e){console.warn('Grafikfehler',e);recoverGraphics();}
+}
+async function recoverGraphics(){
+  if(recovering)return;
+  recovering=true;ready=false;
+  const attemptWebGL=graphics.mode==='WebGPU';
+  try{graphics.dispose();}catch{}
+  try{graphics=attemptWebGL?await makeArena(host,{forceWebGL:true,quality}):make2D();}
+  catch{graphics=make2D();}
+  status.textContent=graphics.mode;recovering=false;ready=true;
 }
 initialize();requestAnimationFrame(loop);
