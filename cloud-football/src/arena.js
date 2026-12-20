@@ -5,8 +5,19 @@ const basic = c=>new THREE.MeshBasicMaterial({color:c});
 const box=(w,h,d,mat,x=0,y=0,z=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);return o;};
 const ballGeo=new THREE.SphereGeometry(12,18,12);
 export async function makeArena(host,{forceWebGL=false,quality='auto'}={}){
-  const renderer=new THREE.WebGPURenderer({antialias:false,forceWebGL});
-  try{await renderer.init();}catch(error){renderer.dispose();throw error;}
+  // Avoid attempting GPU initialization on browsers without a usable context.
+  forceWebGL=forceWebGL||!navigator.gpu;
+  const canvas=document.createElement('canvas');
+  const opts={canvas,antialias:false,forceWebGL};
+  if(forceWebGL){
+    const context=canvas.getContext('webgl2',{antialias:false,alpha:true,depth:true,stencil:false});
+    if(!context)throw new Error('WebGL 2 ist in diesem Browser nicht verfügbar.');
+    opts.context=context;
+  }
+  const renderer=new THREE.WebGPURenderer(opts);
+  // Three.js r180 dispose() re-enters initialization after a failed init.
+  // Keep the failed, detached canvas out of the document instead.
+  await renderer.init();
   host.replaceChildren(renderer.domElement);
   const scene=new THREE.Scene();scene.background=new THREE.Color('#0e2422');
   const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,3500);
