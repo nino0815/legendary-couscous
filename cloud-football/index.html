@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071714"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ninos Fußball · Arena Test</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<main id="game">
+  <div id="view" aria-label="Fußball-Spielfeld"></div>
+  <header><div class="brand"><span>ARENA</span><strong>NINO FOOTBALL</strong></div><div id="score"><span class="blue">DU</span><b id="goals">0 : 0</b><span class="red">KI</span><time id="clock">01:00</time></div><button id="restart" aria-label="Spiel neu starten">↻</button></header>
+  <div id="status" role="status">Grafik wird geladen …</div><div id="notice" aria-live="polite"></div>
+  <div id="controls"><div id="joystick" aria-label="Steuerung"><div id="knob"></div></div><div class="help">WASD / Pfeile · Leertaste<br>Xbox: linker Stick / A</div><button id="shoot" aria-label="Schießen">SCHUSS</button></div>
+  <button id="quality" aria-label="Grafikqualität ändern">AUTO</button>
+</main><script type="module" src="/src/main.js"></script>
+</body></html>
